@@ -1,0 +1,17 @@
+{
+  "_meta": {
+    "description": "Local reference dataset of verified drug-drug interactions for MedConflict.",
+    "schema": [
+      {
+        "drug1": "string (first medication name)",
+        "drug2": "string (second medication name)",
+        "severity": "string (source-provided severity classification)",
+        "description": "string (actual interaction mechanism/description)",
+        "safety_information": "string (actual clinical safety guidance)",
+        "source": "string (verified reference source)"
+      }
+    ],
+    "note": "Empty by default. No synthetic or unverified interaction data is included. Populate only with verified records from an approved clinical dataset."
+  },
+  "interactions": []
+}

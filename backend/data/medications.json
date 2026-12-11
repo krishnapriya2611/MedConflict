@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "description": "Local reference list of known medications for MedConflict.",
+    "schema": [
+      {
+        "name": "string (canonical medication name)",
+        "generic_name": "string (optional)",
+        "drug_class": "string (optional)",
+        "source": "string (verified reference source)"
+      }
+    ],
+    "note": "Empty by default. Populate only with verified medication data from an approved clinical source or connect an authorized DrugBank API key."
+  },
+  "medications": []
+}
