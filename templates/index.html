@@ -1,0 +1,415 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <meta name="description" content="MedConflict medication interaction reference tool">
+
+    <title>MedConflict | Home</title>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+
+<body>
+
+<header class="site-header">
+    <div class="container nav-wrap">
+
+        <a class="brand" href="{{ url_for('index') }}">
+            <span class="brand-symbol">m</span>
+            <span>medconflict</span>
+        </a>
+
+        <button class="menu-toggle"
+                aria-label="Toggle menu"
+                aria-expanded="false"
+                type="button">
+            ☰
+        </button>
+
+        <nav class="nav-links" aria-label="Main navigation">
+            <a class="active" href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('about') }}">About</a>
+            <a href="{{ url_for('help_page') }}">Help</a>
+            <a href="{{ url_for('disclaimer') }}">Disclaimer</a>
+            <a class="nav-check" href="{{ url_for('index') }}#checker">
+                Check medicines
+            </a>
+        </nav>
+
+    </div>
+</header>
+
+
+<main>
+
+    <!-- HOME SECTION -->
+
+    <section class="home-hero">
+        <div class="container hero-grid">
+
+            <div class="hero-copy">
+
+                <p class="eyebrow">
+                    MEDICATION INTERACTION REFERENCE TOOL
+                </p>
+
+                <h1>
+                    Understand how<br>
+                    <em>medicines may interact.</em>
+                </h1>
+
+                <p class="hero-lead">
+                    MedConflict helps you review potential interactions
+                    between two or more medicines using the reference
+                    information available to the application.
+                </p>
+
+                <div class="hero-actions">
+
+                    <a class="button button-primary" href="#checker">
+                        Check medicines <span>→</span>
+                    </a>
+
+                    <a class="plain-link" href="{{ url_for('about') }}">
+                        Learn about the project
+                    </a>
+
+                </div>
+
+                <p class="small-note">
+                    A reference tool to support conversations with a
+                    doctor or pharmacist.
+                </p>
+
+            </div>
+
+
+            <div class="hero-note">
+
+                <div class="note-top">
+                    <span class="note-mark">+</span>
+                    <span>MEDICINE REVIEW</span>
+                </div>
+
+                <div class="note-rule"></div>
+
+                <p class="note-title">
+                    A clearer way to<br>
+                    review combinations.
+                </p>
+
+                <div class="note-list">
+
+                    <div>
+                        <span class="note-dot"></span>
+                        Add medicine names
+                    </div>
+
+                    <div>
+                        <span class="note-dot"></span>
+                        Check available references
+                    </div>
+
+                    <div>
+                        <span class="note-dot"></span>
+                        Review returned information
+                    </div>
+
+                </div>
+
+                <p class="note-foot">
+                    Always seek professional medical advice.
+                </p>
+
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- MEDICINE CHECKER -->
+
+    <section class="checker-section" id="checker">
+
+        <div class="container checker-grid">
+
+            <div class="checker-intro">
+
+                <p class="eyebrow">THE CHECKER</p>
+
+                <h2>
+                    Enter your<br>
+                    <em>medicines.</em>
+                </h2>
+
+                <p>
+                    List the medicines you would like to compare.
+                    Add at least two names to submit a check.
+                </p>
+
+                <div class="tip-box">
+
+                    <span class="tip-icon">i</span>
+
+                    <p>
+                        Enter the medicine name as it appears on the
+                        package or prescription. Include its strength
+                        or form when needed to identify it accurately.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-panel">
+
+                <div class="form-heading">
+
+                    <div>
+                        <p class="eyebrow">MEDICINE LIST</p>
+                        <h3>What would you like to check?</h3>
+                    </div>
+
+                    <span class="count-label" id="medicine-count">
+                        2 entries
+                    </span>
+
+                </div>
+
+
+                <form id="medicine-form"
+                      action="{{ url_for('check_interactions') }}"
+                      method="POST"
+                      novalidate>
+
+                    <div class="medicine-list" id="medicine-list">
+
+                        <div class="medicine-row">
+
+                            <label class="sr-only" for="medicine-1">
+                                Medicine 1
+                            </label>
+
+                            <span class="row-number">01</span>
+
+                            <input
+                                id="medicine-1"
+                                name="medications"
+                                type="text"
+                                placeholder="First medicine"
+                                required
+                                autocomplete="off"
+                            >
+
+                            <button
+                                class="remove-medicine"
+                                type="button"
+                                aria-label="Remove medicine 1"
+                                disabled
+                            >
+                                ×
+                            </button>
+
+                        </div>
+
+
+                        <div class="medicine-row">
+
+                            <label class="sr-only" for="medicine-2">
+                                Medicine 2
+                            </label>
+
+                            <span class="row-number">02</span>
+
+                            <input
+                                id="medicine-2"
+                                name="medications"
+                                type="text"
+                                placeholder="Second medicine"
+                                required
+                                autocomplete="off"
+                            >
+
+                            <button
+                                class="remove-medicine"
+                                type="button"
+                                aria-label="Remove medicine 2"
+                            >
+                                ×
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <button class="add-medicine"
+                            id="add-medicine"
+                            type="button">
+                        ＋ Add another medicine
+                    </button>
+
+
+                    <p class="form-error"
+                       id="form-error"
+                       role="alert"
+                       aria-live="polite">
+                    </p>
+
+
+                    <button class="button button-primary submit-button"
+                            type="submit">
+                        Check interactions <span>→</span>
+                    </button>
+
+
+                    <p class="form-caption">
+                        Your entries are used to submit this check
+                        to the application.
+                    </p>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- HOW IT WORKS -->
+
+    <section class="how-section">
+
+        <div class="container">
+
+            <div class="section-heading">
+
+                <p class="eyebrow">USING MEDCONFLICT</p>
+
+                <h2>Three simple steps</h2>
+
+                <p>
+                    The checker is designed to keep the process straightforward.
+                </p>
+
+            </div>
+
+
+            <div class="steps-grid">
+
+                <article class="step">
+                    <span>01</span>
+                    <h3>Add medicines</h3>
+                    <p>
+                        Enter the names of the medicines you want to review.
+                    </p>
+                </article>
+
+
+                <article class="step">
+                    <span>02</span>
+                    <h3>Submit the check</h3>
+                    <p>
+                        Send the list to the application's interaction-checking process.
+                    </p>
+                </article>
+
+
+                <article class="step">
+                    <span>03</span>
+                    <h3>Review the response</h3>
+                    <p>
+                        Read the information returned and discuss any concerns
+                        with a healthcare professional.
+                    </p>
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- DISCLAIMER PREVIEW -->
+
+    <section class="home-disclaimer">
+
+        <div class="container disclaimer-inner">
+
+            <div>
+
+                <p class="eyebrow">PLEASE NOTE</p>
+
+                <h2>Information, not a diagnosis.</h2>
+
+                <p>
+                    MedConflict does not replace advice from a qualified
+                    doctor or pharmacist. Do not change medication based
+                    only on information shown here.
+                </p>
+
+            </div>
+
+            <a class="plain-link" href="{{ url_for('disclaimer') }}">
+                Read the disclaimer →
+            </a>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- FOOTER -->
+
+<footer class="site-footer">
+
+    <div class="container footer-inner">
+
+        <div>
+
+            <a class="brand footer-brand" href="{{ url_for('index') }}">
+                <span class="brand-symbol">m</span>
+                <span>medconflict</span>
+            </a>
+
+            <p>A medication interaction reference tool.</p>
+
+        </div>
+
+
+        <div class="footer-nav">
+
+            <a href="{{ url_for('about') }}">About</a>
+
+            <a href="{{ url_for('help_page') }}">Help</a>
+
+            <a href="{{ url_for('disclaimer') }}">Disclaimer</a>
+
+        </div>
+
+
+        <small>
+            For educational and informational use only.
+        </small>
+
+    </div>
+
+</footer>
+
+</body>
+</html>
