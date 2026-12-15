@@ -4,3 +4,23 @@
 @media(max-width:800px){.hero-grid{gap:40px}.checker-grid{gap:40px}.hero-copy h1{font-size:42px}.checker-grid{grid-template-columns:.8fr 1.2fr}.form-panel{padding:24px}.nav-links{gap:18px}}
 @media(max-width:650px){.container{width:calc(100% - 34px)}.site-header{height:66px}.menu-toggle{display:block}.nav-links{display:none;position:absolute;top:65px;left:0;right:0;padding:18px 22px 22px;background:var(--cream);border-bottom:1px solid var(--line);align-items:stretch;gap:14px}.nav-links.nav-open{display:flex;flex-direction:column}.nav-links .nav-check{text-align:center}.hero-grid{grid-template-columns:1fr;gap:35px;padding-top:52px;padding-bottom:48px}.hero-copy h1{font-size:39px}.hero-note{justify-self:stretch;max-width:none}.checker-section{padding:60px 0}.checker-grid{grid-template-columns:1fr;gap:25px}.checker-intro{padding:0}.checker-intro h2{font-size:34px}.checker-intro>p:not(.eyebrow){max-width:none}.tip-box{margin-top:18px}.form-panel{padding:21px 17px}.form-heading h3{font-size:17px}.steps-grid{grid-template-columns:1fr;gap:23px}.how-section{padding:60px 0}.section-heading h2{font-size:28px}.disclaimer-inner{align-items:flex-start;flex-direction:column;gap:15px}.footer-inner{grid-template-columns:1fr;gap:12px}.footer-nav{flex-wrap:wrap;gap:17px}.footer-inner small{grid-column:auto}.page-main{padding:48px 0 65px}.page-title{font-size:36px}.page-lead{font-size:14px;margin-bottom:30px}.feature-list{grid-template-columns:1fr}.page-callout{align-items:flex-start;flex-direction:column}.result-panel{padding:17px}.interaction-card{padding:17px}.interaction-top{align-items:flex-start;flex-direction:column;gap:7px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+.badge-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.source-badge{font-size:10px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;padding:4px 8px;border-radius:3px}
+.source-local{background:#e9eee7;color:#526b58;border:1px solid #d5dfd1}
+.source-api{background:#e6eef4;color:#355c7d;border:1px solid #cddce8}
+.severity-none-found{background:#e8efe7;color:#557653}
+.severity-unknown{background:#f1eee5;color:#786c5a}
+.source-link{color:var(--sage-dark);text-decoration:underline;font-weight:600}
+.drug-details-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+.drug-detail-card{background:var(--cream);border:1px solid var(--line);padding:12px 14px}
+.drug-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.drug-detail-head strong{font-size:13px;color:var(--ink)}
+.rxcui-tag{font-size:10px;color:var(--sage-dark);background:var(--sage-pale);padding:2px 6px;border-radius:3px}
+.drug-purpose{font-size:11px;color:#68736a;line-height:1.6;margin:0}
+.evidence-note{border-left:3px solid var(--sage)}
+.suggestion-box{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.suggestion-label{font-size:12px;font-weight:600;color:#785f57}
+.suggestion-chips{display:inline-flex;flex-wrap:wrap;gap:8px;margin:0}
+.suggestion-chip{background:var(--paper);border:1px solid #d5c2b9;color:#526b58;font:600 12px 'DM Sans',sans-serif;padding:5px 11px;border-radius:999px;cursor:pointer;transition:background .15s,border-color .15s}
+.suggestion-chip:hover{background:var(--sage-pale);border-color:var(--sage)}

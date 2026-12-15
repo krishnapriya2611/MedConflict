@@ -1,1 +1,191 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"><title>Results | MedConflict</title></head><body><header class="site-header"><div class="container nav-wrap"><a class="brand" href="{{ url_for('index') }}"><span class="brand-symbol">m</span><span>medconflict</span></a><button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false" type="button">☰</button><nav class="nav-links" aria-label="Main navigation"><a class="" href="{{ url_for('index') }}">Home</a><a class="" href="{{ url_for('about') }}">About</a><a class="" href="{{ url_for('help_page') }}">Help</a><a class="" href="{{ url_for('disclaimer') }}">Disclaimer</a><a class="nav-check" href="{{ url_for('index') }}#checker">Check medicines</a></nav></div></header><main class="page-main results-main"><div class="container narrow"><a class="back-link" href="{{ url_for('index') }}#checker">← Back to medicine checker</a><p class="eyebrow">CHECK RESPONSE</p><h1 class="page-title">Interaction <em>results</em></h1><p class="page-lead">Review the information returned by the application's reference system.</p>{% if error %}<div class="notice-error"><strong>Unable to complete the check</strong><p>{{ error }}</p></div>{% endif %}{% if preview_mode %}<div class="notice-error"><strong>Frontend preview only</strong><p>The website is displaying its layout and submitted medicine list. The medication interaction backend has not been connected yet, so no interaction check has been performed.</p></div>{% endif %}<section class="result-panel"><div class="result-panel-head"><h2>Medicines submitted</h2><span class="count-label">{{ medications|length if medications else 0 }} entries</span></div>{% if medications %}<div class="submitted-list">{% for medicine in medications %}<span class="medicine-chip">{{ medicine }}</span>{% endfor %}</div>{% else %}<p class="muted">No medicine list was provided.</p>{% endif %}</section><section class="results-section"><p class="eyebrow">REFERENCE RESPONSE</p><h2>Potential interactions</h2>{% if results %}{% for item in results %}<article class="interaction-card"><div class="interaction-top"><span class="severity severity-{{ item.severity|default('unknown')|lower }}">{{ item.severity|default('Information') }}</span>{% if item.source %}<span class="source-label">Source: {{ item.source }}</span>{% endif %}</div><h3>{{ item.drug_a|default(item.medicine_1|default('Medicine')) }} <span>and</span> {{ item.drug_b|default(item.medicine_2|default('Medicine')) }}</h3><p>{{ item.description|default(item.interaction|default(item.message|default('No description was supplied.'))) }}</p>{% if item.recommendation %}<div class="reference-note"><strong>Additional information</strong><p>{{ item.recommendation }}</p></div>{% endif %}</article>{% endfor %}{% else %}<div class="empty-result"><h3>No interaction records were returned.</h3><p>This does not confirm that the medicines are safe to take together. The reference data may not contain every possible interaction. Please consult a doctor or pharmacist.</p></div>{% endif %}</section><div class="safety-callout"><span class="safety-mark">!</span><div><h2>Use results with care</h2><p>Do not make medication decisions based on this result alone. Consult a qualified healthcare professional.</p></div></div><a class="button button-primary" href="{{ url_for('index') }}#checker">Start a new check →</a></div></main><footer class="site-footer"><div class="container footer-inner"><div><a class="brand footer-brand" href="{{ url_for('index') }}"><span class="brand-symbol">m</span><span>medconflict</span></a><p>A medication interaction reference tool.</p></div><div class="footer-nav"><a href="{{ url_for('about') }}">About</a><a href="{{ url_for('help_page') }}">Help</a><a href="{{ url_for('disclaimer') }}">Disclaimer</a></div><small>For educational and informational use only.</small></div></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <title>Results | MedConflict</title>
+  <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-symbol">m</span>
+        <span>medconflict</span>
+      </a>
+      <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false" type="button">☰</button>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('about') }}">About</a>
+        <a href="{{ url_for('help_page') }}">Help</a>
+        <a href="{{ url_for('disclaimer') }}">Disclaimer</a>
+        <a class="nav-check" href="{{ url_for('index') }}#checker">Check medicines</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main results-main">
+    <div class="container narrow">
+      <a class="back-link" href="{{ url_for('index') }}#checker">← Back to medicine checker</a>
+      <p class="eyebrow">CHECK RESPONSE</p>
+      <h1 class="page-title">Interaction <em>results</em></h1>
+      <p class="page-lead">Review potential interactions from the local reference dataset or live RxNorm and openFDA drug labels.</p>
+
+      {% if error %}
+      <div class="notice-error">
+        <strong>Unable to complete the check</strong>
+        <p>{{ error }}</p>
+        {% if suggestions %}
+        <div class="suggestion-box">
+          <span class="suggestion-label">Did you mean:</span>
+          <form id="suggestion-recheck-form" action="{{ url_for('check_interactions') }}" method="POST" class="suggestion-chips">
+            {% for med in medications %}
+            <input type="hidden" name="medications" value="{{ med }}">
+            {% endfor %}
+            {% for s in suggestions %}
+            <button type="button" class="suggestion-chip" data-invalid="{{ invalid_input|default('') }}" data-suggestion="{{ s }}">{{ s }}</button>
+            {% endfor %}
+          </form>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if warnings %}
+      <div class="notice-error">
+        <strong>Partial lookup notice</strong>
+        {% for warn in warnings %}
+        <p>{{ warn }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <section class="result-panel">
+        <div class="result-panel-head">
+          <h2>Medicines submitted</h2>
+          <span class="count-label">{{ medications|length if medications else 0 }} entries</span>
+        </div>
+        {% if medications %}
+        <div class="submitted-list">
+          {% for medicine in medications %}
+          <span class="medicine-chip">{{ medicine }}</span>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted">No medicine list was provided.</p>
+        {% endif %}
+      </section>
+
+      <section class="results-section">
+        <p class="eyebrow">REFERENCE RESPONSE</p>
+        <h2>Potential interactions</h2>
+
+        {% if results %}
+          {% for item in results %}
+          {% set risk = item.risk_level|default(item.severity|default('Unknown')) %}
+          {% set risk_slug = risk|lower|replace(' ', '-') %}
+          {% set src = item.source|default('local_dataset') %}
+          <article class="interaction-card" data-source="{{ src }}" data-risk="{{ risk }}">
+            <div class="interaction-top">
+              <div class="badge-group">
+                <span class="severity severity-{{ risk_slug }}">Risk: {{ risk }}</span>
+                {% if src == 'local_dataset' %}
+                <span class="source-badge source-local">Local Dataset</span>
+                {% elif src == 'public_api' %}
+                <span class="source-badge source-api">RxNorm + openFDA</span>
+                {% else %}
+                <span class="source-badge">{{ src }}</span>
+                {% endif %}
+              </div>
+              {% if item.reference_url %}
+              <a class="source-label source-link" href="{{ item.reference_url }}" target="_blank" rel="noopener noreferrer">FDA Label Reference ↗</a>
+              {% endif %}
+            </div>
+
+            <h3>
+              {{ item.drug_a|default(item.drug1|default(item.medicine_1|default('Medicine'))) }}
+              <span>and</span>
+              {{ item.drug_b|default(item.drug2|default(item.medicine_2|default('Medicine'))) }}
+            </h3>
+
+            <p>{{ item.summary|default(item.description|default(item.interaction|default(item.message|default('No description was supplied.')))) }}</p>
+
+            {% if item.drug_details %}
+            <div class="drug-details-grid">
+              {% for drug in item.drug_details %}
+              <div class="drug-detail-card">
+                <div class="drug-detail-head">
+                  <strong>{{ drug.display_name|default(drug.normalized_name|default(drug.input_name)|title) }}</strong>
+                  {% if drug.rxcui %}
+                  <span class="rxcui-tag">RxCUI: {{ drug.rxcui }}</span>
+                  {% endif %}
+                </div>
+                {% if drug.purpose %}
+                <p class="drug-purpose">{{ drug.purpose }}</p>
+                {% else %}
+                <p class="drug-purpose muted">No drug purpose summary available.</p>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if item.evidence_excerpt %}
+            <div class="reference-note evidence-note">
+              <strong>Extracted FDA label evidence</strong>
+              <p>{{ item.evidence_excerpt }}</p>
+            </div>
+            {% endif %}
+
+            {% set extra_info = item.recommendation|default(item.safety_information) %}
+            {% if extra_info %}
+            <div class="reference-note">
+              <strong>Informational notice</strong>
+              <p>{{ extra_info }}</p>
+            </div>
+            {% endif %}
+          </article>
+          {% endfor %}
+        {% elif not error %}
+          <div class="empty-result">
+            <h3>No interaction records were returned.</h3>
+            <p>This does not confirm that the medicines are safe to take together. Please consult a doctor or pharmacist.</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <div class="safety-callout">
+        <span class="safety-mark">!</span>
+        <div>
+          <h2>Informational use only — not clinical advice</h2>
+          <p>Automated risk classification from FDA label text is informational and not clinical advice. Do not start, stop, or change medications based on this result alone; always consult a qualified healthcare professional.</p>
+        </div>
+      </div>
+
+      <a class="button button-primary" href="{{ url_for('index') }}#checker">Start a new check →</a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <a class="brand footer-brand" href="{{ url_for('index') }}">
+          <span class="brand-symbol">m</span>
+          <span>medconflict</span>
+        </a>
+        <p>A medication interaction reference tool.</p>
+      </div>
+      <div class="footer-nav">
+        <a href="{{ url_for('about') }}">About</a>
+        <a href="{{ url_for('help_page') }}">Help</a>
+        <a href="{{ url_for('disclaimer') }}">Disclaimer</a>
+      </div>
+      <small>For educational and informational use only.</small>
+    </div>
+  </footer>
+</body>
+</html>

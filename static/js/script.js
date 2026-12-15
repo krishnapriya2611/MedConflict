@@ -9,6 +9,29 @@
     });
   }
 
+  const suggestionForm = document.getElementById('suggestion-recheck-form');
+  if (suggestionForm) {
+    suggestionForm.addEventListener('click', event => {
+      const chip = event.target.closest('.suggestion-chip');
+      if (!chip) return;
+      const invalidName = (chip.getAttribute('data-invalid') || '').trim().toLowerCase();
+      const suggestion = (chip.getAttribute('data-suggestion') || '').trim();
+      if (!suggestion) return;
+      const hiddenInputs = [...suggestionForm.querySelectorAll('input[name="medications"]')];
+      let replaced = false;
+      hiddenInputs.forEach(inp => {
+        if (!replaced && inp.value.trim().toLowerCase() === invalidName) {
+          inp.value = suggestion;
+          replaced = true;
+        }
+      });
+      if (!replaced && hiddenInputs.length > 0) {
+        hiddenInputs[0].value = suggestion;
+      }
+      suggestionForm.submit();
+    });
+  }
+
   const form = document.getElementById('medicine-form');
   if (!form) return;
   const list = document.getElementById('medicine-list');
@@ -66,6 +89,33 @@
       return;
     }
     inputs().forEach(input => { input.value = input.value.trim().replace(/\s+/g, ' '); });
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Checking interactions...';
+    }
   });
   refresh();
+
+  window.MedConflictUI = {
+    formatSourceLabel(source) {
+      if (source === 'local_dataset') return 'Local Dataset';
+      if (source === 'public_api') return 'RxNorm + openFDA';
+      return source || 'Reference';
+    },
+    formatRiskBadge(riskLevel) {
+      return riskLevel || 'Unknown';
+    },
+    formatDrugDisplayName(drug) {
+      if (!drug) return '';
+      if (drug.display_name) return drug.display_name;
+      const toTitle = s => String(s || '').trim().replace(/\b\w/g, c => c.toUpperCase());
+      const inp = String(drug.input_name || '').trim();
+      const norm = String(drug.normalized_name || '').trim();
+      if (inp && norm && inp.toLowerCase() !== norm.toLowerCase()) {
+        return `${toTitle(inp)} (${toTitle(norm)})`;
+      }
+      return toTitle(norm || inp);
+    }
+  };
 })();

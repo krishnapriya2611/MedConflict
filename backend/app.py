@@ -11,10 +11,10 @@ import os
 from typing import Tuple
 
 from dotenv import load_dotenv
-from flask import Flask, Response, jsonify, request
+from flask import Flask, Response, jsonify, render_template, request
 from werkzeug.exceptions import BadRequest, UnsupportedMediaType
 
-from api_handler import DrugBankAPIHandler
+from api_handler import InvalidMedicationNameError, PublicDrugAPIHandler
 from database import DatabaseError, DatabaseManager
 from interaction_checker import InteractionChecker
 from result_handler import ResultHandler
@@ -23,6 +23,9 @@ load_dotenv()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
+FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
+TEMPLATES_DIR = os.path.join(FRONTEND_DIR, "templates")
+STATIC_DIR = os.path.join(FRONTEND_DIR, "static")
 
 
 def _resolve_db_path(raw_path: str) -> str:
@@ -34,7 +37,11 @@ def _resolve_db_path(raw_path: str) -> str:
 
 def create_app(db_path: str = "") -> Flask:
     """Application factory for creating and configuring the Flask app."""
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=TEMPLATES_DIR,
+        static_folder=STATIC_DIR,
+    )
 
     configured_db = db_path or os.getenv("DATABASE_PATH", "data/medconflict.db")
     resolved_db_path = _resolve_db_path(configured_db)
@@ -58,8 +65,121 @@ def create_app(db_path: str = "") -> Flask:
         return response
 
     @app.route("/", methods=["GET"])
-    def index() -> Tuple[Response, int]:
-        """Return API status and available endpoints so root URL never 404s."""
+    def index() -> str:
+        """Render the MedConflict home page and medicine checker form."""
+        return render_template("index.html")
+
+    @app.route("/about", methods=["GET"])
+    def about() -> str:
+        """Render the About page."""
+        return render_template("about.html")
+
+    @app.route("/help", methods=["GET"])
+    def help_page() -> str:
+        """Render the Help page."""
+        return render_template("help.html")
+
+    @app.route("/disclaimer", methods=["GET"])
+    def disclaimer() -> str:
+        """Render the Disclaimer page."""
+        return render_template("disclaimer.html")
+
+    @app.route("/check", methods=["POST"])
+    def check_interactions() -> Tuple[str, int] | str:
+        """Handle HTML form submission and render interaction results."""
+        medications = [
+            name.strip()
+            for name in request.form.getlist("medications")
+            if name.strip()
+        ]
+        if len(medications) < 2:
+            return (
+                render_template(
+                    "results.html",
+                    medications=medications,
+                    results=[],
+                    warnings=[],
+                    error="Please enter at least two medicine names.",
+                    preview_mode=False,
+                ),
+                400,
+            )
+
+        try:
+            api_handler = PublicDrugAPIHandler()
+            with DatabaseManager(app.config["DATABASE_PATH"]) as db_manager:
+                checker = InteractionChecker(
+                    db_manager=db_manager, api_handler=api_handler
+                )
+                outcome = checker.check_interactions(medications)
+
+            response_data = ResultHandler.format_success_response(
+                interactions=outcome["interactions"],
+                medications=outcome["medications"],
+                warnings=outcome["warnings"],
+            )
+            return render_template(
+                "results.html",
+                medications=response_data.get("medications", medications),
+                results=response_data.get("results", []),
+                warnings=response_data.get("warnings", []),
+                error=None,
+                preview_mode=False,
+            )
+        except InvalidMedicationNameError as exc:
+            return (
+                render_template(
+                    "results.html",
+                    medications=medications,
+                    results=[],
+                    warnings=[],
+                    error=str(exc),
+                    invalid_input=exc.input_name,
+                    suggestions=exc.suggestions,
+                    preview_mode=False,
+                ),
+                400,
+            )
+        except ValueError as exc:
+            return (
+                render_template(
+                    "results.html",
+                    medications=medications,
+                    results=[],
+                    warnings=[],
+                    error=str(exc),
+                    preview_mode=False,
+                ),
+                400,
+            )
+        except DatabaseError as exc:
+            return (
+                render_template(
+                    "results.html",
+                    medications=medications,
+                    results=[],
+                    warnings=[],
+                    error=f"Database error: {exc}",
+                    preview_mode=False,
+                ),
+                500,
+            )
+        except Exception as exc:
+            return (
+                render_template(
+                    "results.html",
+                    medications=medications,
+                    results=[],
+                    warnings=[],
+                    error=f"Unexpected server error: {exc}",
+                    preview_mode=False,
+                ),
+                500,
+            )
+
+    @app.route("/api", methods=["GET"])
+    def api_index() -> Tuple[Response, int]:
+        """Return API status and available endpoints."""
         return (
             jsonify(
                 {
@@ -67,7 +187,7 @@ def create_app(db_path: str = "") -> Flask:
                     "service": "MedConflict Backend API",
                     "status": "running",
                     "endpoints": [
-                        {"method": "GET", "path": "/"},
+                        {"method": "GET", "path": "/api"},
                         {"method": "GET", "path": "/health"},
                         {"method": "GET", "path": "/api/health"},
                         {"method": "POST", "path": "/api/check-interactions"},
@@ -84,7 +204,7 @@ def create_app(db_path: str = "") -> Flask:
         try:
             with DatabaseManager(app.config["DATABASE_PATH"]) as db_manager:
                 counts = db_manager.get_counts()
-            api_handler = DrugBankAPIHandler()
+            api_handler = PublicDrugAPIHandler()
             return (
                 jsonify(
                     {
@@ -92,8 +212,9 @@ def create_app(db_path: str = "") -> Flask:
                         "status": "healthy",
                         "database": counts,
                         "external_api": {
-                            "provider": "DrugBank",
+                            "provider": "RxNorm + openFDA",
                             "configured": api_handler.is_configured(),
+                            "openfda_api_key_configured": api_handler.has_openfda_key(),
                         },
                     }
                 ),
@@ -110,7 +231,7 @@ def create_app(db_path: str = "") -> Flask:
             )
 
     @app.route("/api/check-interactions", methods=["POST", "OPTIONS"])
-    def check_interactions() -> Tuple[Response, int]:
+    def api_check_interactions() -> Tuple[Response, int]:
         """Validate input medications, check all unique pairs, and return JSON."""
         if request.method == "OPTIONS":
             return jsonify({"success": True}), 200
@@ -173,7 +294,7 @@ def create_app(db_path: str = "") -> Flask:
             )
 
         try:
-            api_handler = DrugBankAPIHandler()
+            api_handler = PublicDrugAPIHandler()
             with DatabaseManager(app.config["DATABASE_PATH"]) as db_manager:
                 checker = InteractionChecker(
                     db_manager=db_manager, api_handler=api_handler
@@ -187,6 +308,21 @@ def create_app(db_path: str = "") -> Flask:
             )
             return jsonify(response_data), 200
 
+        except InvalidMedicationNameError as exc:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error": "invalid_medication_name",
+                        "error_type": "invalid_medication_name",
+                        "message": str(exc),
+                        "invalid_input": exc.input_name,
+                        "suggestions": exc.suggestions,
+                        "results": [],
+                    }
+                ),
+                400,
+            )
         except ValueError as exc:
             return (
                 jsonify(

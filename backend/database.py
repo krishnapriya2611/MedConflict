@@ -92,6 +92,26 @@ class DatabaseManager:
                 )
                 """
             )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS api_drug_cache (
+                    query_key TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS api_interaction_cache (
+                    drug1_normalized TEXT NOT NULL,
+                    drug2_normalized TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (drug1_normalized, drug2_normalized)
+                )
+                """
+            )
             conn.commit()
         except sqlite3.Error as exc:
             conn.rollback()
@@ -214,18 +234,108 @@ class DatabaseManager:
             row = cursor.fetchone()
             if row is None:
                 return None
+            raw_source = (row["source"] or "").strip()
+            reference_url = (
+                raw_source if raw_source.startswith(("http://", "https://")) else ""
+            )
             return Interaction(
                 drug1=drug1,
                 drug2=drug2,
                 severity=row["severity"],
                 description=row["description"],
                 safety_information=row["safety_information"],
-                source=row["source"],
+                source="local_dataset",
                 status="recorded",
+                risk_level=row["severity"],
+                summary=row["description"],
+                reference_url=reference_url,
             )
         except sqlite3.Error as exc:
             raise DatabaseError(
                 f"Failed to query interaction for '{drug1}' and '{drug2}': {exc}"
+            ) from exc
+
+    def get_cached_drug(self, query_key: str) -> Optional[Dict[str, Any]]:
+        """Retrieve a cached public API drug resolution record by normalized query."""
+        conn = self.connect()
+        key = query_key.strip().lower()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT payload_json FROM api_drug_cache WHERE query_key = ? LIMIT 1",
+                (key,),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            data = json.loads(row["payload_json"])
+            return data if isinstance(data, dict) else None
+        except (sqlite3.Error, json.JSONDecodeError):
+            return None
+
+    def save_cached_drug(self, query_key: str, payload: Dict[str, Any]) -> None:
+        """Persist a resolved public API drug record in SQLite cache."""
+        conn = self.connect()
+        key = query_key.strip().lower()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                INSERT OR REPLACE INTO api_drug_cache (query_key, payload_json)
+                VALUES (?, ?)
+                """,
+                (key, json.dumps(payload)),
+            )
+            conn.commit()
+        except sqlite3.Error as exc:
+            conn.rollback()
+            raise DatabaseError(f"Failed to cache drug '{query_key}': {exc}") from exc
+
+    def get_cached_interaction(
+        self, drug1: str, drug2: str
+    ) -> Optional[Dict[str, Any]]:
+        """Retrieve a cached public API interaction result for a drug pair."""
+        conn = self.connect()
+        norm1, norm2 = self._canonical_pair(drug1, drug2)
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT payload_json FROM api_interaction_cache
+                WHERE drug1_normalized = ? AND drug2_normalized = ?
+                LIMIT 1
+                """,
+                (norm1, norm2),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            data = json.loads(row["payload_json"])
+            return data if isinstance(data, dict) else None
+        except (sqlite3.Error, json.JSONDecodeError):
+            return None
+
+    def save_cached_interaction(
+        self, drug1: str, drug2: str, payload: Dict[str, Any]
+    ) -> None:
+        """Persist a public API interaction result for a drug pair."""
+        conn = self.connect()
+        norm1, norm2 = self._canonical_pair(drug1, drug2)
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                INSERT OR REPLACE INTO api_interaction_cache (
+                    drug1_normalized, drug2_normalized, payload_json
+                ) VALUES (?, ?, ?)
+                """,
+                (norm1, norm2, json.dumps(payload)),
+            )
+            conn.commit()
+        except sqlite3.Error as exc:
+            conn.rollback()
+            raise DatabaseError(
+                f"Failed to cache interaction '{drug1}' + '{drug2}': {exc}"
             ) from exc
 
     def get_counts(self) -> Dict[str, int]:

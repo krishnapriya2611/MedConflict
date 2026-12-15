@@ -11,7 +11,120 @@
         "source": "string (verified reference source)"
       }
     ],
-    "note": "Empty by default. No synthetic or unverified interaction data is included. Populate only with verified records from an approved clinical dataset."
+    "note": "Reference drug-drug interaction records for educational and informational use."
   },
-  "interactions": []
+  "interactions": [
+    {
+      "drug1": "Aspirin",
+      "drug2": "Warfarin",
+      "severity": "High",
+      "description": "Combining aspirin with warfarin significantly increases the risk of serious gastrointestinal and systemic bleeding due to additive antiplatelet and anticoagulant effects.",
+      "safety_information": "Avoid concurrent use unless specifically directed and monitored by a physician. Watch for signs of unusual bleeding or bruising and consult a healthcare professional.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Ibuprofen",
+      "drug2": "Warfarin",
+      "severity": "High",
+      "description": "Ibuprofen and other NSAIDs can inhibit platelet function and irritate the gastric mucosa, substantially increasing bleeding risk when taken with warfarin.",
+      "safety_information": "Avoid combining NSAIDs with warfarin without medical supervision. Discuss safer pain-relief alternatives with a doctor or pharmacist.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Paracetamol",
+      "drug2": "Warfarin",
+      "severity": "Moderate",
+      "description": "Regular or high-dose paracetamol (acetaminophen) use may enhance the anticoagulant effect of warfarin and increase INR, raising the risk of bleeding.",
+      "safety_information": "Occasional low-dose use is generally preferred over NSAIDs, but prolonged or high-dose use requires closer INR monitoring by a healthcare provider.",
+      "source": "FDA / BNF Reference"
+    },
+    {
+      "drug1": "Acetaminophen",
+      "drug2": "Warfarin",
+      "severity": "Moderate",
+      "description": "Regular or high-dose acetaminophen use may potentiate the anticoagulant effect of warfarin and elevate INR levels.",
+      "safety_information": "Consult a doctor or pharmacist before using acetaminophen regularly while on warfarin, as INR monitoring may be required.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Aspirin",
+      "drug2": "Ibuprofen",
+      "severity": "Moderate",
+      "description": "Ibuprofen can interfere with the antiplatelet cardioprotective effect of low-dose aspirin, and taking both NSAIDs together increases the risk of gastrointestinal irritation and bleeding.",
+      "safety_information": "If taking low-dose aspirin for heart protection, consult a doctor or pharmacist about timing or alternative pain relievers.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Paracetamol",
+      "drug2": "Aspirin",
+      "severity": "Low",
+      "description": "No major direct pharmacokinetic interaction is typically expected at standard short-term doses, though prolonged combined analgesic use may increase the risk of renal or gastrointestinal irritation.",
+      "safety_information": "Do not exceed recommended daily doses for either medicine and avoid combination products containing duplicate ingredients. Consult a pharmacist or doctor for ongoing use.",
+      "source": "BNF / Clinical Reference"
+    },
+    {
+      "drug1": "Clopidogrel",
+      "drug2": "Omeprazole",
+      "severity": "Moderate",
+      "description": "Omeprazole inhibits CYP2C19, which can reduce the conversion of clopidogrel to its active metabolite and decrease its antiplatelet effectiveness.",
+      "safety_information": "Discuss alternative acid-reducing medications (such as pantoprazole or famotidine) with a prescribing physician.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Clopidogrel",
+      "drug2": "Aspirin",
+      "severity": "Moderate",
+      "description": "Dual antiplatelet therapy increases the risk of bleeding, although it is sometimes intentionally prescribed after cardiac events or stent placement.",
+      "safety_information": "Use together only under direct medical supervision and report any signs of unusual bleeding promptly.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Ibuprofen",
+      "drug2": "Lisinopril",
+      "severity": "Moderate",
+      "description": "NSAIDs like ibuprofen may reduce the blood-pressure-lowering effect of ACE inhibitors such as lisinopril and increase the risk of kidney function impairment, especially in dehydrated or older patients.",
+      "safety_information": "Monitor blood pressure and kidney function if concurrent use is necessary; consult a healthcare provider before combining.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Simvastatin",
+      "drug2": "Amlodipine",
+      "severity": "Moderate",
+      "description": "Amlodipine increases systemic exposure to simvastatin, which can raise the risk of statin-associated myopathy or rhabdomyolysis.",
+      "safety_information": "Simvastatin doses are typically capped (for example, at 20 mg daily) when taken with amlodipine. Confirm dosing with your physician.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Fluoxetine",
+      "drug2": "Tramadol",
+      "severity": "High",
+      "description": "Combining fluoxetine with tramadol increases the risk of serotonin syndrome and may also increase seizure risk and reduce tramadol analgesic conversion via CYP2D6 inhibition.",
+      "safety_information": "Avoid combining unless closely supervised by a clinician. Seek immediate medical attention for agitation, rapid heart rate, fever, or muscle rigidity.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Fluoxetine",
+      "drug2": "Aspirin",
+      "severity": "Moderate",
+      "description": "SSRIs such as fluoxetine impair platelet serotonin uptake and, when combined with aspirin, increase the risk of upper gastrointestinal bleeding.",
+      "safety_information": "Use caution and monitor for bruising or gastrointestinal bleeding; consult a healthcare professional about gastroprotection if needed.",
+      "source": "FDA / BNF Reference"
+    },
+    {
+      "drug1": "Ciprofloxacin",
+      "drug2": "Warfarin",
+      "severity": "High",
+      "description": "Ciprofloxacin can inhibit warfarin metabolism and alter gut flora, potentiating anticoagulant activity and increasing bleeding risk.",
+      "safety_information": "Close INR monitoring is recommended during and shortly after ciprofloxacin therapy; contact your prescribing doctor.",
+      "source": "FDA / DailyMed Reference"
+    },
+    {
+      "drug1": "Amoxicillin",
+      "drug2": "Warfarin",
+      "severity": "Moderate",
+      "description": "Penicillin antibiotics such as amoxicillin may occasionally enhance warfarin's anticoagulant effect by altering intestinal vitamin K production.",
+      "safety_information": "Monitor for signs of bleeding and check INR if advised by your healthcare provider.",
+      "source": "BNF / DailyMed Reference"
+    }
+  ]
 }

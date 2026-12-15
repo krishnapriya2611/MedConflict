@@ -8,7 +8,7 @@ Demonstrates:
 """
 
 import re
-from typing import Dict, FrozenSet, Optional
+from typing import Any, Dict, FrozenSet, List, Optional
 
 
 class Medicine:
@@ -96,6 +96,11 @@ class Interaction:
         safety_information: str,
         source: str,
         status: str = "recorded",
+        risk_level: str = "",
+        summary: str = "",
+        drug_details: Optional[List[Dict[str, Any]]] = None,
+        evidence_excerpt: str = "",
+        reference_url: str = "",
     ) -> None:
         """Initialize an Interaction object with source-attributed details."""
         self.drug1: str = drug1.strip()
@@ -105,6 +110,11 @@ class Interaction:
         self.safety_information: str = safety_information.strip()
         self.source: str = source.strip()
         self.status: str = status.strip()
+        self.risk_level: str = (risk_level or severity).strip()
+        self.summary: str = (summary or description).strip()
+        self.drug_details: List[Dict[str, Any]] = drug_details or []
+        self.evidence_excerpt: str = (evidence_excerpt or "").strip()
+        self.reference_url: str = (reference_url or "").strip()
 
     def pair_key(self) -> FrozenSet[str]:
         """Return an order-independent frozenset key for this medication pair."""
@@ -114,23 +124,30 @@ class Interaction:
         """Return True if an actual interaction record was retrieved."""
         return self.status == "recorded"
 
-    def to_dict(self, include_status: bool = False) -> Dict[str, str]:
+    def to_dict(self, include_status: bool = False) -> Dict[str, Any]:
         """Return a dictionary representation suitable for JSON serialization."""
-        payload: Dict[str, str] = {
+        payload: Dict[str, Any] = {
             "drug1": self.drug1,
             "drug2": self.drug2,
             "severity": self.severity,
             "description": self.description,
             "safety_information": self.safety_information,
             "source": self.source,
+            "risk_level": self.risk_level,
+            "summary": self.summary,
+            "drug_details": self.drug_details,
+            "evidence_excerpt": self.evidence_excerpt,
+            "reference_url": self.reference_url,
         }
         if include_status:
             payload["status"] = self.status
         return payload
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Optional[str]]) -> "Interaction":
+    def from_dict(cls, data: Dict[str, Any]) -> "Interaction":
         """Construct an Interaction instance from a dictionary record."""
+        raw_details = data.get("drug_details")
+        drug_details = raw_details if isinstance(raw_details, list) else []
         return cls(
             drug1=str(data.get("drug1") or ""),
             drug2=str(data.get("drug2") or ""),
@@ -139,6 +156,11 @@ class Interaction:
             safety_information=str(data.get("safety_information") or ""),
             source=str(data.get("source") or ""),
             status=str(data.get("status") or "recorded"),
+            risk_level=str(data.get("risk_level") or data.get("severity") or ""),
+            summary=str(data.get("summary") or data.get("description") or ""),
+            drug_details=drug_details,
+            evidence_excerpt=str(data.get("evidence_excerpt") or ""),
+            reference_url=str(data.get("reference_url") or ""),
         )
 
     def __repr__(self) -> str:

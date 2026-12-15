@@ -14,7 +14,7 @@ class ResultHandler:
     """Formats interaction check results and errors into structured JSON dicts."""
 
     @staticmethod
-    def format_interaction(interaction: Interaction) -> Dict[str, str]:
+    def format_interaction(interaction: Interaction) -> Dict[str, Any]:
         """Format a single Interaction object into the standard API result dict."""
         return {
             "drug1": interaction.drug1,
@@ -23,6 +23,11 @@ class ResultHandler:
             "description": interaction.description,
             "safety_information": interaction.safety_information,
             "source": interaction.source,
+            "risk_level": interaction.risk_level or interaction.severity,
+            "summary": interaction.summary or interaction.description,
+            "drug_details": interaction.drug_details,
+            "evidence_excerpt": interaction.evidence_excerpt,
+            "reference_url": interaction.reference_url,
         }
 
     @classmethod

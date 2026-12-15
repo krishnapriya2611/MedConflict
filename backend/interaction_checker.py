@@ -10,7 +10,7 @@ Demonstrates:
 from itertools import combinations
 from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
-from api_handler import DrugBankAPIHandler
+from api_handler import PublicDrugAPIHandler
 from database import DatabaseManager
 from models import Interaction, Medicine
 
@@ -21,11 +21,11 @@ class InteractionChecker:
     def __init__(
         self,
         db_manager: DatabaseManager,
-        api_handler: Optional[DrugBankAPIHandler] = None,
+        api_handler: Optional[PublicDrugAPIHandler] = None,
     ) -> None:
         """Initialize the checker with a DatabaseManager and optional API handler."""
         self.db_manager: DatabaseManager = db_manager
-        self.api_handler: DrugBankAPIHandler = api_handler or DrugBankAPIHandler()
+        self.api_handler: PublicDrugAPIHandler = api_handler or PublicDrugAPIHandler()
 
     @staticmethod
     def deduplicate_medications(raw_medications: List[Any]) -> List[Medicine]:
@@ -72,10 +72,74 @@ class InteractionChecker:
 
         return unique_pairs
 
+    def _build_local_drug_details(
+        self, med_a: Medicine, med_b: Medicine
+    ) -> List[Dict[str, Any]]:
+        """Build drug_details entries from the local medications table."""
+        details: List[Dict[str, Any]] = []
+        for med in (med_a, med_b):
+            stored = self.db_manager.get_medication(med.name)
+            if stored is not None:
+                purpose = (
+                    f"{stored.drug_class} (local reference dataset)"
+                    if stored.drug_class
+                    else "Listed in local reference dataset."
+                )
+                norm = stored.generic_name or stored.normalized_name
+                details.append(
+                    {
+                        "input_name": med.name,
+                        "normalized_name": norm,
+                        "display_name": PublicDrugAPIHandler.format_display_name(
+                            med.name, norm
+                        ),
+                        "rxcui": "",
+                        "purpose": purpose,
+                    }
+                )
+            else:
+                details.append(
+                    {
+                        "input_name": med.name,
+                        "normalized_name": med.normalized_name,
+                        "display_name": PublicDrugAPIHandler.format_display_name(
+                            med.name, med.normalized_name
+                        ),
+                        "rxcui": "",
+                        "purpose": "",
+                    }
+                )
+        return details
+
     def _build_missing_record_result(
         self, med_a: Medicine, med_b: Medicine, api_note: Optional[str] = None
     ) -> Interaction:
-        """Distinguish between unknown medication data and no recorded interaction."""
+        """Build an Unknown result when public API resolution fails or times out."""
+        drug_details = self._build_local_drug_details(med_a, med_b)
+        if api_note:
+            description = (
+                f"Unable to evaluate interaction between {med_a.name} and "
+                f"{med_b.name} via public APIs: {api_note}"
+            )
+            return Interaction(
+                drug1=med_a.name,
+                drug2=med_b.name,
+                severity="Unknown",
+                description=description,
+                safety_information=(
+                    "Automated risk classification from FDA label text is informational "
+                    "and could not be completed due to an API error or timeout. "
+                    "Consult a licensed pharmacist or physician."
+                ),
+                source="public_api",
+                status="api_error",
+                risk_level="Unknown",
+                summary=description,
+                drug_details=drug_details,
+                evidence_excerpt="",
+                reference_url="",
+            )
+
         known_a = self.db_manager.medication_exists(med_a.name)
         known_b = self.db_manager.medication_exists(med_b.name)
 
@@ -85,56 +149,32 @@ class InteractionChecker:
         if not known_b:
             unknown_names.append(med_b.name)
 
-        if unknown_names:
-            unknown_str = ", ".join(unknown_names)
-            description = (
-                f"Medication data not available in the local reference dataset for: "
-                f"{unknown_str}."
-            )
-            if api_note:
-                description += f" External API note: {api_note}"
-            elif not self.api_handler.is_configured():
-                description += (
-                    " No external DrugBank API credentials are configured."
-                )
-
-            return Interaction(
-                drug1=med_a.name,
-                drug2=med_b.name,
-                severity="Unknown Medication Data",
-                description=description,
-                safety_information=(
-                    "Cannot evaluate interaction because one or more medications are "
-                    "not present in the verified reference dataset. Do not assume this "
-                    "combination is safe; consult a licensed pharmacist or physician."
-                ),
-                source="MedConflict Local Reference Database (Unverified / Missing Data)",
-                status="unknown_medication",
-            )
-
+        unknown_str = ", ".join(unknown_names) if unknown_names else f"{med_a.name}, {med_b.name}"
         description = (
-            f"No interaction record found between {med_a.name} and {med_b.name} "
-            "in the available reference database."
+            f"Medication data could not be resolved in the local dataset or public "
+            f"APIs for: {unknown_str}."
         )
-        if api_note:
-            description += f" External API note: {api_note}"
-
         return Interaction(
             drug1=med_a.name,
             drug2=med_b.name,
-            severity="No Recorded Interaction",
+            severity="Unknown",
             description=description,
             safety_information=(
-                "Absence of a recorded interaction in this reference dataset does not "
-                "prove that combining these medications is safe. Always verify with a "
-                "licensed healthcare professional."
+                "Cannot evaluate interaction because one or more medications could "
+                "not be resolved. Do not assume this combination is safe; consult a "
+                "licensed pharmacist or physician."
             ),
-            source="MedConflict Local Reference Database",
-            status="no_recorded_interaction",
+            source="public_api",
+            status="unknown_medication",
+            risk_level="Unknown",
+            summary=description,
+            drug_details=drug_details,
+            evidence_excerpt="",
+            reference_url="",
         )
 
     def check_interactions(self, raw_medications: List[Any]) -> Dict[str, Any]:
-        """Run the full interaction check pipeline for a list of medications."""
+        """Run local-first interaction check with public API fallback."""
         unique_medications = self.deduplicate_medications(raw_medications)
         pairs = self.generate_unique_pairs(unique_medications)
 
@@ -143,19 +183,21 @@ class InteractionChecker:
 
         for med_a, med_b in pairs:
             api_error: Optional[str] = None
-            interaction: Optional[Interaction] = None
+            interaction: Optional[Interaction] = self.db_manager.get_interaction(
+                med_a.name, med_b.name
+            )
 
-            if self.api_handler.is_configured():
+            if interaction is not None:
+                if not interaction.drug_details:
+                    interaction.drug_details = self._build_local_drug_details(
+                        med_a, med_b
+                    )
+            else:
                 interaction, api_error = self.api_handler.check_pair(
-                    med_a.name, med_b.name
+                    med_a.name, med_b.name, db_manager=self.db_manager
                 )
                 if api_error:
                     warnings.append(api_error)
-
-            if interaction is None:
-                interaction = self.db_manager.get_interaction(
-                    med_a.name, med_b.name
-                )
 
             if interaction is None:
                 interaction = self._build_missing_record_result(
